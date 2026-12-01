@@ -46,21 +46,58 @@ export function tableRows(text: string): TableRow[] {
   return unfencedLines(text).filter(([, s]) => s.startsWith('|'))
     .map(([line, s]) => ({ line, cells: tableCells(s) })).filter(r => r.cells.length >= 2);
 }
-export function statusRows(text: string): TaskRow[] {
-  return tableRows(text).flatMap(r => {
-    const state = Object.hasOwn(markers, r.cells[1]) ? markers[r.cells[1] as keyof typeof markers] : undefined;
-    return state ? [{ ...r, item: r.cells[0], state }] : [];
+const markerLike = /\[(?:\s+|\s*[+~!Xx?-]\s*)\]/;
+const notesHeaders = new Set(['notes', 'note', 'comment', 'comments', 'remark', 'remarks', 'evidence', 'detail', 'details', 'reason']);
+const legendHeaders = new Set(['symbol', 'marker', 'mark', 'icon', 'state', 'status', 'legend']);
+const plainHeader = (cell: string) => cell.replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/[*_`\[\]]/g, '').trim().toLowerCase();
+interface StatusTableRow extends TableRow { stateIndex: number; stateCell: string; isHeader: boolean; headers: string[] }
+/** Exclude review-iteration tables, whose State is not a task marker. */
+function statusTableRows(text: string): StatusTableRow[] {
+  const result: StatusTableRow[] = [];
+  let inReviewTable = false, previous = 0, stateIndex = 1, headers: string[] = [], tableStart = true;
+  for (const row of tableRows(text)) {
+    if (row.line !== previous + 1) { inReviewTable = false; stateIndex = 1; headers = []; tableStart = true; }
+    previous = row.line;
+    const cells = row.cells, lowered = cells.map(c => c.toLowerCase()), isHeader = tableStart;
+    if (isHeader && lowered.indexOf('state', 1) >= 1 && !markerLike.test(cells[1])) { stateIndex = lowered.indexOf('state', 1); headers = cells; }
+    tableStart = false;
+    const stateCell = cells[stateIndex] ?? '';
+    if (isHeader && stateCell.toLowerCase() === 'state') inReviewTable = lowered[0] === 'iteration';
+    else if (isHeader && lowered.join('\n') === ['#', 'finding', 'severity', 'disposition'].join('\n')) inReviewTable = true;
+    if (!inReviewTable) result.push({ ...row, stateIndex, stateCell, isHeader, headers });
+  }
+  return result;
+}
+export interface DetailedTaskRow extends TaskRow { stateIndex: number; headers: string[] }
+export function statusTaskRows(text: string): DetailedTaskRow[] {
+  return statusTableRows(text).flatMap(r => {
+    const state = Object.hasOwn(markers, r.stateCell) ? markers[r.stateCell as keyof typeof markers] : undefined;
+    return state ? [{ item: r.cells[0], state, cells: r.cells, line: r.line, stateIndex: r.stateIndex, headers: r.headers }] : [];
   });
 }
-export function statusMarkerProblems(text: string): string[] {
-  let inTable = false, previous = 0; const problems: string[] = [];
-  for (const { line, cells } of tableRows(text)) {
-    if (line !== previous + 1) inTable = false;
-    previous = line; const state = cells[1];
-    if (state.toLowerCase() === 'state') { inTable = true; continue; }
+export function statusRows(text: string): TaskRow[] {
+  return statusTaskRows(text).map(({ item, state, cells, line }) => ({ item, state, cells, line }));
+}
+/** Note cells chosen by column role: named notes columns, else the cells after State. */
+export function statusNotes(row: DetailedTaskRow): string[] {
+  const named = row.cells.map((_, i) => i).filter(i => i >= 1 && i !== row.stateIndex && i < row.headers.length && notesHeaders.has(plainHeader(row.headers[i])));
+  return named.length ? named.map(i => row.cells[i]) : row.cells.slice(row.stateIndex + 1);
+}
+export function statusMarkerProblems(text: string, firstColumn = true): string[] {
+  let inTaskTable = false, inLegendTable = false, previous = 0; const problems: string[] = [];
+  for (const row of statusTableRows(text)) {
+    const { cells, line } = row, state = row.stateCell;
+    if (line !== previous + 1) { inTaskTable = false; inLegendTable = false; }
+    previous = line;
+    if (row.isHeader) {
+      inLegendTable = legendHeaders.has(plainHeader(cells[0]));
+      if (state.toLowerCase() === 'state') { inTaskTable = true; continue; }
+    }
     if (cells.every(c => /^:?-+:?$/.test(c))) continue;
-    if ((inTable || /\[[^\]]*\]/.test(state)) && !Object.hasOwn(markers, state))
-      problems.push(`line ${line}: unknown or non-backticked state marker`);
+    if (Object.hasOwn(markers, state)) continue;
+    const firstColumnProblem = firstColumn && markerLike.test(cells[0]) && !(inLegendTable && Object.hasOwn(markers, cells[0]));
+    if (inTaskTable || markerLike.test(state) || firstColumnProblem) problems.push(`line ${line}: unknown or non-backticked state marker`);
+    else if (cells.slice(2).some(c => markerLike.test(c))) problems.push(`line ${line}: state marker outside the legacy second column; repeat the State header`);
   }
   return problems;
 }
@@ -108,6 +145,7 @@ function fencedDocument(text: string): string {
   requireThat(closing.test(lines.at(-1)!) && !lines.slice(1, -1).some(l => closing.test(l)), 'document fence closes early or is missing');
   return lines.slice(1, -1).join('');
 }
+const ownerReviewDispositions = new Set(['waived by owner', 'not run']);
 export interface RetiredRecord { metadata: Record<string, string>; specification: string; status: string }
 export function retiredRecord(text: string, name: string): RetiredRecord {
   const identity = recordIdentity(name), id = identity?.id;
@@ -135,7 +173,7 @@ export function retiredRecord(text: string, name: string): RetiredRecord {
   requireThat((metadata.Evidence === 'unversioned') === (metadata.Worktree === 'unversioned'), 'inconsistent unversioned provenance');
   const specification = fencedDocument(lines.slice(headings[0][0], headings[1][0] - 1).join(''));
   const status = fencedDocument(lines.slice(headings[1][0]).join(''));
-  const rows = statusRows(status);
+  const rows = statusTaskRows(status);
   const rowlessDisposition = identity?.kind === 'option' && ['cancelled', 'superseded'].includes(metadata.Outcome) && !rows.length;
   if (rowlessDisposition && metadata.Review === 'not applicable' && metadata['Review iterations'] === '0') {
     // A declined or superseded rowless option records a disposition, not acceptance.
@@ -146,7 +184,14 @@ export function retiredRecord(text: string, name: string): RetiredRecord {
     requireThat(/^[1-9][0-9]*$/.test(limit), 'retirement review limit must be a positive integer');
     requireThat(BigInt(limit) <= 10n || !!metadata['Review limit approval']?.trim(), 'retirement above the default review limit needs approval provenance');
     const iterations = metadata['Review iterations'];
-    requireThat(metadata.Review === 'passed' && /^[1-9][0-9]*$/.test(iterations) && BigInt(iterations) <= BigInt(limit), 'retirement requires a passed review within its recorded limit (default 10)');
+    if (ownerReviewDispositions.has(metadata.Review)) {
+      // A recorded owner decision stands in for the closing review. Reading it is
+      // history only; this dashboard never writes or approves one.
+      requireThat(/^(?:0|[1-9][0-9]*)$/.test(iterations) && BigInt(iterations) <= BigInt(limit), 'owner review disposition needs the recorded closing-review counter within its limit');
+      requireThat(metadata.Review !== 'not run' || (metadata.Outcome !== 'completed' && iterations === '0' && !rows.some(r => r.state === 'completed')), 'a review that was not run needs a cancelled or superseded outcome, 0 iterations, and no delivered row');
+      requireThat(metadata.Review !== 'waived by owner' || metadata.Outcome !== 'completed' || !!metadata['Review waiver']?.trim(), 'a completed retirement with a waived review needs its Review waiver source');
+    } else
+      requireThat(metadata.Review === 'passed' && /^[1-9][0-9]*$/.test(iterations) && BigInt(iterations) <= BigInt(limit), 'retirement requires a passed review within its recorded limit (default 10)');
   }
   requireThat(metadata.Outcome === 'completed' || metadata.Disposition, 'cancellation or supersession needs its authorized disposition');
   requireThat(metadata.Outcome !== 'superseded' || metadata.Successor, 'supersession needs its accepted successor');
@@ -156,7 +201,7 @@ export function retiredRecord(text: string, name: string): RetiredRecord {
   const problems = statusMarkerProblems(status);
   requireThat(!problems.length, 'retired task has an ' + problems.join('; '));
   requireThat((rows.length || rowlessDisposition) && rows.every(r => !['pending', 'in_progress', 'blocked'].includes(r.state)), 'retired status must contain only closed task rows');
-  requireThat(rows.every(r => r.state !== 'historical' || /\bsuccessor\b\s*:?\s+\S/i.test(r.cells.slice(2).join(' '))), 'closed-historical row has no named successor');
+  requireThat(rows.every(r => r.state !== 'historical' || /\bsuccessor\b\s*:?\s+\S/i.test(statusNotes(r).join(' '))), 'closed-historical row has no named successor');
   return { metadata, specification, status };
 }
 

@@ -1,5 +1,11 @@
 # Publication status
 
+## v2.24.0 release preparation
+
+The companion is being prepared against the canonical v2.24.0 tag. Local
+verification, publication and catalog acceptance are tracked separately in
+[acceptance evidence](ACCEPTANCE.md).
+
 ## v2.16.2 release and catalog submission
 
 The [v2.16.2 release](https://github.com/tabilet/tabilet-skills/releases/tag/v2.16.2)

@@ -1,3 +1,20 @@
+# v2.24.0 acceptance and publication
+
+The companion pins canonical `tabilet/skills` v2.24.0 at immutable commit
+`4f0895382040410e0f52d526d3d658001843b06e` and verifies every payload hash. The
+dashboard's TypeScript reader gains the canonical owner review dispositions and
+catches up with the canonical task-table rules (declared `State` column, review
+tables, notes columns), which six pinned parity fixtures exposed. The dashboard
+stays read-only. Personal DSH installations and project records were not changed.
+
+| Gate | Result |
+|---|---|
+| Local verification | `npm run verify` passed: typecheck, build, 84 unit/packed-loader tests, 12 native Web/headless tests and 12 mixed rc.1 launcher/rc.2 component tests. Tests used disposable profiles and a local fixture provider. |
+| Packed artifact | `tabilet-skills-2.24.0.tgz`, 508,324 bytes, SHA-256 `c3b9871d1d45997b6238ec57696bf8383341781b2ff48a0c9aeb1fbf20df8b64`. Two further packs matched the tested archive byte for byte. It contains all seven skills, including the Propose cleanup reference. |
+| Publication | Pending. |
+| Catalog | Pending. |
+| Runtime boundary | Linux, Node 24.14.1 and the locked DSH rc.2 graph plus isolated rc.1 launcher; no paid model-quality claim. |
+
 # v2.16.2 acceptance and publication
 
 The companion pins the canonical `tabilet/skills` v2.16.2 tag. The upstream

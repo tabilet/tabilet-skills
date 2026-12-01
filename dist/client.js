@@ -111,26 +111,66 @@ function tableCells(line) {
 function tableRows(text) {
   return unfencedLines(text).filter(([, s]) => s.startsWith("|")).map(([line, s]) => ({ line, cells: tableCells(s) })).filter((r) => r.cells.length >= 2);
 }
-function statusRows(text) {
-  return tableRows(text).flatMap((r) => {
-    const state = Object.hasOwn(markers, r.cells[1]) ? markers[r.cells[1]] : void 0;
-    return state ? [{ ...r, item: r.cells[0], state }] : [];
+var markerLike = /\[(?:\s+|\s*[+~!Xx?-]\s*)\]/;
+var notesHeaders = /* @__PURE__ */ new Set(["notes", "note", "comment", "comments", "remark", "remarks", "evidence", "detail", "details", "reason"]);
+var legendHeaders = /* @__PURE__ */ new Set(["symbol", "marker", "mark", "icon", "state", "status", "legend"]);
+var plainHeader = (cell) => cell.replace(/\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/[*_`\[\]]/g, "").trim().toLowerCase();
+function statusTableRows(text) {
+  const result = [];
+  let inReviewTable = false, previous = 0, stateIndex = 1, headers = [], tableStart = true;
+  for (const row of tableRows(text)) {
+    if (row.line !== previous + 1) {
+      inReviewTable = false;
+      stateIndex = 1;
+      headers = [];
+      tableStart = true;
+    }
+    previous = row.line;
+    const cells = row.cells, lowered = cells.map((c) => c.toLowerCase()), isHeader = tableStart;
+    if (isHeader && lowered.indexOf("state", 1) >= 1 && !markerLike.test(cells[1])) {
+      stateIndex = lowered.indexOf("state", 1);
+      headers = cells;
+    }
+    tableStart = false;
+    const stateCell = cells[stateIndex] ?? "";
+    if (isHeader && stateCell.toLowerCase() === "state") inReviewTable = lowered[0] === "iteration";
+    else if (isHeader && lowered.join("\n") === ["#", "finding", "severity", "disposition"].join("\n")) inReviewTable = true;
+    if (!inReviewTable) result.push({ ...row, stateIndex, stateCell, isHeader, headers });
+  }
+  return result;
+}
+function statusTaskRows(text) {
+  return statusTableRows(text).flatMap((r) => {
+    const state = Object.hasOwn(markers, r.stateCell) ? markers[r.stateCell] : void 0;
+    return state ? [{ item: r.cells[0], state, cells: r.cells, line: r.line, stateIndex: r.stateIndex, headers: r.headers }] : [];
   });
 }
-function statusMarkerProblems(text) {
-  let inTable = false, previous = 0;
+function statusNotes(row) {
+  const named = row.cells.map((_, i) => i).filter((i) => i >= 1 && i !== row.stateIndex && i < row.headers.length && notesHeaders.has(plainHeader(row.headers[i])));
+  return named.length ? named.map((i) => row.cells[i]) : row.cells.slice(row.stateIndex + 1);
+}
+function statusMarkerProblems(text, firstColumn = true) {
+  let inTaskTable = false, inLegendTable = false, previous = 0;
   const problems = [];
-  for (const { line, cells } of tableRows(text)) {
-    if (line !== previous + 1) inTable = false;
+  for (const row of statusTableRows(text)) {
+    const { cells, line } = row, state = row.stateCell;
+    if (line !== previous + 1) {
+      inTaskTable = false;
+      inLegendTable = false;
+    }
     previous = line;
-    const state = cells[1];
-    if (state.toLowerCase() === "state") {
-      inTable = true;
-      continue;
+    if (row.isHeader) {
+      inLegendTable = legendHeaders.has(plainHeader(cells[0]));
+      if (state.toLowerCase() === "state") {
+        inTaskTable = true;
+        continue;
+      }
     }
     if (cells.every((c) => /^:?-+:?$/.test(c))) continue;
-    if ((inTable || /\[[^\]]*\]/.test(state)) && !Object.hasOwn(markers, state))
-      problems.push(`line ${line}: unknown or non-backticked state marker`);
+    if (Object.hasOwn(markers, state)) continue;
+    const firstColumnProblem = firstColumn && markerLike.test(cells[0]) && !(inLegendTable && Object.hasOwn(markers, cells[0]));
+    if (inTaskTable || markerLike.test(state) || firstColumnProblem) problems.push(`line ${line}: unknown or non-backticked state marker`);
+    else if (cells.slice(2).some((c) => markerLike.test(c))) problems.push(`line ${line}: state marker outside the legacy second column; repeat the State header`);
   }
   return problems;
 }
@@ -176,6 +216,7 @@ function fencedDocument(text) {
   requireThat(closing.test(lines.at(-1)) && !lines.slice(1, -1).some((l) => closing.test(l)), "document fence closes early or is missing");
   return lines.slice(1, -1).join("");
 }
+var ownerReviewDispositions = /* @__PURE__ */ new Set(["waived by owner", "not run"]);
 function retiredRecord(text, name) {
   const identity = recordIdentity(name), id = identity?.id;
   requireThat(id, "invalid retired status ID or child suffix");
@@ -201,7 +242,7 @@ function retiredRecord(text, name) {
   requireThat(metadata.Evidence === "unversioned" === (metadata.Worktree === "unversioned"), "inconsistent unversioned provenance");
   const specification = fencedDocument(lines.slice(headings[0][0], headings[1][0] - 1).join(""));
   const status = fencedDocument(lines.slice(headings[1][0]).join(""));
-  const rows = statusRows(status);
+  const rows = statusTaskRows(status);
   const rowlessDisposition = identity?.kind === "option" && ["cancelled", "superseded"].includes(metadata.Outcome) && !rows.length;
   if (rowlessDisposition && metadata.Review === "not applicable" && metadata["Review iterations"] === "0") {
   } else if (metadata.Review === "legacy")
@@ -211,7 +252,12 @@ function retiredRecord(text, name) {
     requireThat(/^[1-9][0-9]*$/.test(limit), "retirement review limit must be a positive integer");
     requireThat(BigInt(limit) <= 10n || !!metadata["Review limit approval"]?.trim(), "retirement above the default review limit needs approval provenance");
     const iterations = metadata["Review iterations"];
-    requireThat(metadata.Review === "passed" && /^[1-9][0-9]*$/.test(iterations) && BigInt(iterations) <= BigInt(limit), "retirement requires a passed review within its recorded limit (default 10)");
+    if (ownerReviewDispositions.has(metadata.Review)) {
+      requireThat(/^(?:0|[1-9][0-9]*)$/.test(iterations) && BigInt(iterations) <= BigInt(limit), "owner review disposition needs the recorded closing-review counter within its limit");
+      requireThat(metadata.Review !== "not run" || metadata.Outcome !== "completed" && iterations === "0" && !rows.some((r) => r.state === "completed"), "a review that was not run needs a cancelled or superseded outcome, 0 iterations, and no delivered row");
+      requireThat(metadata.Review !== "waived by owner" || metadata.Outcome !== "completed" || !!metadata["Review waiver"]?.trim(), "a completed retirement with a waived review needs its Review waiver source");
+    } else
+      requireThat(metadata.Review === "passed" && /^[1-9][0-9]*$/.test(iterations) && BigInt(iterations) <= BigInt(limit), "retirement requires a passed review within its recorded limit (default 10)");
   }
   requireThat(metadata.Outcome === "completed" || metadata.Disposition, "cancellation or supersession needs its authorized disposition");
   requireThat(metadata.Outcome !== "superseded" || metadata.Successor, "supersession needs its accepted successor");
@@ -221,7 +267,7 @@ function retiredRecord(text, name) {
   const problems = statusMarkerProblems(status);
   requireThat(!problems.length, "retired task has an " + problems.join("; "));
   requireThat((rows.length || rowlessDisposition) && rows.every((r) => !["pending", "in_progress", "blocked"].includes(r.state)), "retired status must contain only closed task rows");
-  requireThat(rows.every((r) => r.state !== "historical" || /\bsuccessor\b\s*:?\s+\S/i.test(r.cells.slice(2).join(" "))), "closed-historical row has no named successor");
+  requireThat(rows.every((r) => r.state !== "historical" || /\bsuccessor\b\s*:?\s+\S/i.test(statusNotes(r).join(" "))), "closed-historical row has no named successor");
   return { metadata, specification, status };
 }
 function localLinks(text, source) {
@@ -393,7 +439,7 @@ var Reader = class {
         continue;
       }
       identities.add(identity);
-      const rows = statusRows(doc.text);
+      const rows = statusTaskRows(doc.text);
       if (parent) {
         const declarations = unfencedLines(doc.text).flatMap(([, line]) => line.match(/^(?:Parent:|\*\*Parent:\*\*)\s+(\S+)\s*$/)?.[1] || []);
         if (declarations.length !== 1 || declarations[0] !== parent) issues.push(`${path}: child must declare exactly Parent: ${parent}`);
@@ -406,7 +452,7 @@ var Reader = class {
         if (items.has(row.item)) issues.push(`${path}: duplicate row identity ${row.item}`);
         items.add(row.item);
         tasks.push({ ...row, id, path });
-        if (row.state === "historical" && !/\bsuccessor\b\s*:?\s+\S/i.test(row.cells.slice(2).join(" "))) issues.push(`${path}:${row.line}: historical row has no named successor`);
+        if (row.state === "historical" && !/\bsuccessor\b\s*:?\s+\S/i.test(statusNotes(row).join(" "))) issues.push(`${path}:${row.line}: historical row has no named successor`);
       }
     }
     for (let i = milestones.length - 1; i >= 0; i--) if (aliases.has(milestones[i].path)) milestones.splice(i, 1);
@@ -968,7 +1014,7 @@ function SQLitePanel({ active, read, navigate }) {
     /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", { children: [
       /* @__PURE__ */ (0, import_jsx_runtime.jsx)("a", { href: "http://127.0.0.1:8000/", target: "_blank", rel: "noreferrer", children: "Open local SQLite Explorer \u2197" }),
       " \xB7 ",
-      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("a", { href: "https://github.com/tabilet/skills/blob/v2.16.2/docs/sqlite.md#install-and-use-the-optional-toolkit", target: "_blank", rel: "noreferrer", children: "Install the optional toolkit \u2197" })
+      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("a", { href: "https://github.com/tabilet/skills/blob/v2.24.0/docs/sqlite.md#install-and-use-the-optional-toolkit", target: "_blank", rel: "noreferrer", children: "Install the optional toolkit \u2197" })
     ] }),
     /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", { children: [
       "The database is always ",
@@ -989,7 +1035,7 @@ tabilet-audit index sync ${quotedProject}` }) }),
       /* @__PURE__ */ (0, import_jsx_runtime.jsx)("code", { children: "tabilet/audit.sqlite3" }),
       " and its sidecars. Missing storage leaves auditing disabled; project Markdown remains intact."
     ] }),
-    /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("a", { href: "https://github.com/tabilet/skills/blob/v2.16.2/docs/sqlite.md", target: "_blank", rel: "noreferrer", children: "Read the SQLite audit and lookup guide \u2197" }) })
+    /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("a", { href: "https://github.com/tabilet/skills/blob/v2.24.0/docs/sqlite.md", target: "_blank", rel: "noreferrer", children: "Read the SQLite audit and lookup guide \u2197" }) })
   ] });
 }
 function OpenDocument({ reader, path, snapshot, navigate, visible }) {

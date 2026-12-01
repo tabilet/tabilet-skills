@@ -82,3 +82,28 @@ test('stage overview reads current and preliminary entries without treating exam
 test('links discover canonical local files and ignore executable/remote resources and fenced examples', () => {
   assert.deepEqual(localLinks('[Local](../../../canonical/status-M01.md)\n![image](https://invalid/x)\n[remote](https://invalid/x)\n```\n[hidden](x.md)\n```', 'tabilet/memory-bank/milestone.md'), [{ label: 'Local', path: '../canonical/status-M01.md' }]);
 });
+
+test('owner review dispositions match the canonical reader', () => {
+  const base = fixtures.find((f: { name: string }) => f.name === 'completed');
+  const record = (fields: Record<string, string>, state = '+') => {
+    let text: string = base.text.replaceAll('`[+]`', `\`[${state}]\``);
+    for (const [key, value] of Object.entries(fields)) {
+      const line = new RegExp(`^\\*\\*${key}\\.\\*\\* .*$`, 'm');
+      text = line.test(text) ? text.replace(line, `**${key}.** ${value}`) : text.replace('**Review.**', `**${key}.** ${value}\n**Review.**`);
+    }
+    return text;
+  };
+  const waiver = { Review: 'waived by owner', 'Review iterations': '0', 'Review waiver': 'Owner reply on 2026-12-01' };
+  const cancelled = { Outcome: 'cancelled', Disposition: 'Owner withdrew it', Review: 'not run', 'Review iterations': '0' };
+  for (const [fields, state] of [[waiver, '+'], [{ ...waiver, 'Review iterations': '2' }, '+'], [cancelled, 'X']] as const)
+    assert.equal(retiredRecord(record(fields, state), base.file).metadata.Review, fields.Review);
+  for (const [fields, state] of [
+    [{ Review: 'waived by owner', 'Review iterations': '0' }, '+'],
+    [{ ...waiver, 'Review iterations': '11' }, '+'],
+    [{ ...waiver, 'Review iterations': 'not recorded' }, '+'],
+    [{ Review: 'not run', 'Review iterations': '0' }, 'X'],
+    [{ ...cancelled, 'Review iterations': '1' }, 'X'],
+    [cancelled, '+'],
+    [{ ...cancelled, Review: 'waived' }, 'X'],
+  ] as const) assert.throws(() => retiredRecord(record(fields, state), base.file), JSON.stringify(fields));
+});

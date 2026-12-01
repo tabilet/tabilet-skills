@@ -1,3 +1,25 @@
+# v2.24.0
+
+Pins the seven canonical skills to `tabilet/skills` v2.24.0, moving on from
+v2.16.2. See the [canonical release notes](https://github.com/tabilet/skills/blob/v2.24.0/docs/RELEASE_NOTES.md)
+for every intermediate release. Since v2.16.2 they add the stock test policy,
+the convergent review gate, required-gate recovery, and now memory-bank
+cleanup through `memory-bank-propose --cleanup`.
+
+The read-only dashboard's record reader matches the canonical reader again:
+
+- Retired records may carry the owner review dispositions `waived by owner` or
+  `not run`. A completed record with a waived review needs its `Review waiver`,
+  and `not run` needs a cancelled or superseded record with no completed row.
+- Task tables use their declared `State` column, review tables are not read as
+  tasks, and a successor is read from the notes columns.
+
+Showing a waived record is history only. The dashboard never writes records,
+waives a review or approves cleanup. Installing the plugin does not migrate
+project rules; adopt them with `memory-bank-upgrade`. The supported DSH runtime
+and the no-model, no-write boundaries are unchanged. See
+[acceptance evidence](ACCEPTANCE.md).
+
 # v2.16.2
 
 Pins the seven canonical skills to `tabilet/skills` v2.16.2. The upstream

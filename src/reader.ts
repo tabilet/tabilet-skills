@@ -1,4 +1,4 @@
-import { localLinks, recordIdentity, reviewEvidence, stageOverview, statusMarkerProblems, statusRows, tableRows, unfencedLines, validRecordId, type TaskRow } from './parser.ts';
+import { localLinks, recordIdentity, reviewEvidence, stageOverview, statusMarkerProblems, statusNotes, statusTaskRows, tableRows, unfencedLines, validRecordId, type TaskRow } from './parser.ts';
 
 export interface FileInfo { version: string; absolutePath: string; bytes?: number }
 export interface FileText extends FileInfo { text: string }
@@ -111,7 +111,7 @@ export class Reader {
       const identity = JSON.stringify([id, doc.absolutePath]);
       if (identities.has(identity)) { aliases.add(path); continue; }
       identities.add(identity);
-      const rows = statusRows(doc.text);
+      const rows = statusTaskRows(doc.text);
       if (parent) {
         const declarations = unfencedLines(doc.text).flatMap(([, line]) => line.match(/^(?:Parent:|\*\*Parent:\*\*)\s+(\S+)\s*$/)?.[1] || []);
         if (declarations.length !== 1 || declarations[0] !== parent) issues.push(`${path}: child must declare exactly Parent: ${parent}`);
@@ -123,7 +123,7 @@ export class Reader {
       for (const row of rows) {
         if (items.has(row.item)) issues.push(`${path}: duplicate row identity ${row.item}`);
         items.add(row.item); tasks.push({ ...row, id, path });
-        if (row.state === 'historical' && !/\bsuccessor\b\s*:?\s+\S/i.test(row.cells.slice(2).join(' '))) issues.push(`${path}:${row.line}: historical row has no named successor`);
+        if (row.state === 'historical' && !/\bsuccessor\b\s*:?\s+\S/i.test(statusNotes(row).join(' '))) issues.push(`${path}:${row.line}: historical row has no named successor`);
       }
     }
     for (let i = milestones.length - 1; i >= 0; i--) if (aliases.has(milestones[i].path)) milestones.splice(i, 1);
