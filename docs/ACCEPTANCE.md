@@ -11,8 +11,9 @@ stays read-only. Personal DSH installations and project records were not changed
 |---|---|
 | Local verification | `npm run verify` passed: typecheck, build, 84 unit/packed-loader tests, 12 native Web/headless tests and 12 mixed rc.1 launcher/rc.2 component tests. Tests used disposable profiles and a local fixture provider. |
 | Packed artifact | `tabilet-skills-2.24.0.tgz`, 508,324 bytes, SHA-256 `c3b9871d1d45997b6238ec57696bf8383341781b2ff48a0c9aeb1fbf20df8b64`. Two further packs matched the tested archive byte for byte. It contains all seven skills, including the Propose cleanup reference. |
-| Publication | Pending. |
-| Catalog | Pending. |
+| Publication | [v2.24.0 release](https://github.com/tabilet/tabilet-skills/releases/tag/v2.24.0), tag commit `778cfea92ca426c9b688bb9a4379f470a3355fd9`. Anonymous downloads of the archive and checksum match the tested files. |
+| Hosted verification | The release commit passed on [main](https://github.com/tabilet/tabilet-skills/actions/runs/46619886893) and on the [tag](https://github.com/tabilet/tabilet-skills/actions/runs/46620545133). |
+| Catalog | [PR #20356](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin/pull/20356) changes only the archive URL. Local entry and submission checks and the hosted PR check passed; maintainer acceptance remains pending. |
 | Runtime boundary | Linux, Node 24.14.1 and the locked DSH rc.2 graph plus isolated rc.1 launcher; no paid model-quality claim. |
 
 # v2.16.2 acceptance and publication
