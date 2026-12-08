@@ -1,3 +1,10 @@
+# v2.29.0
+
+Pins all seven skills to the canonical v2.29.0 release, including heavy
+cleanup, registered current chapters and routine memory upkeep. See the
+[canonical release notes](https://github.com/tabilet/skills/blob/v2.29.0/docs/RELEASE_NOTES.md)
+for details and upgrade guidance. The DSH dashboard remains read-only.
+
 # v2.24.0
 
 Pins the seven canonical skills to `tabilet/skills` v2.24.0, moving on from

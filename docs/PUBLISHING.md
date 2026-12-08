@@ -1,5 +1,10 @@
 # Publication status
 
+## v2.29.0 release
+
+The v2.29.0 archive is prepared against canonical v2.29.0. Publication and
+catalog submission status are recorded in [acceptance evidence](ACCEPTANCE.md).
+
 ## v2.24.0 release and catalog submission
 
 The [v2.24.0 release](https://github.com/tabilet/tabilet-skills/releases/tag/v2.24.0)

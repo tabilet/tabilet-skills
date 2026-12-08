@@ -1,3 +1,17 @@
+# v2.29.0 acceptance and publication
+
+The companion pins canonical `tabilet/skills` v2.29.0 at commit
+`ad792d0ff170e4b6d2db9e5aacb02e5473894927` with verified payload hashes.
+
+| Gate | Result |
+|---|---|
+| Local verification | `npm run verify` passed with Node 24.14.1 and local Chrome, including packed-loader tests and 12 native plus 12 mixed-launcher Web/headless tests in disposable profiles. |
+| Packed artifact | `tabilet-skills-2.29.0.tgz`, 664,214 bytes, SHA-256 `d3dd478387a305e4aed92e364308c53103476f1993a277886162d36b1415e03f`. |
+| Publication | GitHub release and public asset verification pending. |
+| Hosted verification | Pending. |
+| Catalog | Submission and maintainer acceptance pending. |
+| Runtime boundary | Locked DSH rc.2 components and isolated rc.1 launcher. No paid model-quality claim. |
+
 # v2.24.0 acceptance and publication
 
 The companion pins canonical `tabilet/skills` v2.24.0 at immutable commit
