@@ -2,8 +2,10 @@
 
 ## v2.29.0 release
 
-The v2.29.0 archive is prepared against canonical v2.29.0. Publication and
-catalog submission status are recorded in [acceptance evidence](ACCEPTANCE.md).
+The [v2.29.0 release](https://github.com/tabilet/tabilet-skills/releases/tag/v2.29.0)
+serves the tested archive and checksum. [Catalog PR #21690](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin/pull/21690)
+updates its URL and awaits maintainer acceptance. Verification is recorded in
+[acceptance evidence](ACCEPTANCE.md).
 
 ## v2.24.0 release and catalog submission
 
