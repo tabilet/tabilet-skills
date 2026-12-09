@@ -1,5 +1,17 @@
 # Publication status
 
+## Muse marketplace
+
+The repository-root catalog (`.claude-plugin/marketplace.json`, name
+`tabilet`) publishes the skills-only `tabilet-skills` plugin at
+`plugins/tabilet-skills/` for Muse Code. Muse has no public catalog
+submission; a marketplace is a repository users add with
+`muse plugins marketplace add tabilet tabilet/tabilet-skills`, then install
+`tabilet-skills@tabilet`. `npm run build` regenerates the bundle from the
+pinned payload; commit the regenerated bundle with each release. The bundle
+is checked by `tests/muse-marketplace.test.ts` and, where the Muse CLI is
+available, by `muse plugins validate plugins/tabilet-skills`.
+
 ## v2.29.0 release
 
 The [v2.29.0 release](https://github.com/tabilet/tabilet-skills/releases/tag/v2.29.0)

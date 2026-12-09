@@ -1,0 +1,22 @@
+{
+  "name": "tabilet",
+  "owner": {
+    "name": "Peter Bi",
+    "url": "https://github.com/tabilet"
+  },
+  "description": "Tabilet plugins for Muse Code. Add this repository as a marketplace with `muse plugins marketplace add tabilet tabilet/tabilet-skills`.",
+  "plugins": [
+    {
+      "name": "tabilet-skills",
+      "source": "./plugins/tabilet-skills",
+      "description": "Seven shared memory-bank skills from tabilet/skills: archive, initialize or upgrade a harness, propose requested changes, reconcile a review, tackle the next row, or run ordered milestones.",
+      "category": "engineering",
+      "keywords": [
+        "memory-bank",
+        "agents-md",
+        "milestones",
+        "planning"
+      ]
+    }
+  ]
+}

@@ -9,6 +9,10 @@ SQLite audit/index database; workflow controls only prepare drafts.
   installation for development or acceptance.
 - Generate `payload/` from the immutable commit and hashes in `upstream.lock.json`.
   Edit canonical skills upstream; never maintain independent skill copies here.
+- The Muse bundle under `plugins/tabilet-skills/` and the root
+  `.claude-plugin/marketplace.json` catalog publish the same pinned skills to
+  Muse Code. `npm run build` regenerates the bundle from `payload/`; commit
+  it like `dist/` and never edit its skill copies directly.
 - Use DSH session file/navigation/composer services. Never write project records,
   call a model, submit a request, or approve a workflow from this plugin.
 - Scope SQLite reads to the selected session's project, open `tabilet/audit.sqlite3`
