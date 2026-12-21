@@ -4,6 +4,13 @@ Muse distribution moved to [tabilet/skills](https://github.com/tabilet/skills)
 releases; this repository publishes the DSH companion only. The sections
 below are the DSH release record.
 
+## v2.31.0 release and catalog submission
+
+The [v2.31.0 release](https://github.com/tabilet/tabilet-skills/releases/tag/v2.31.0)
+serves the tested archive and checksum. [Catalog PR #25240](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin/pull/25240)
+updates its URL and awaits maintainer acceptance. Verification and
+publication evidence are recorded in [acceptance evidence](ACCEPTANCE.md).
+
 ## v2.29.0 release
 
 The [v2.29.0 release](https://github.com/tabilet/tabilet-skills/releases/tag/v2.29.0)

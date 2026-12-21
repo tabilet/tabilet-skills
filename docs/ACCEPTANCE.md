@@ -1,3 +1,19 @@
+# v2.31.0 acceptance and publication
+
+The companion pins canonical `tabilet/skills` v2.31.0 at commit
+`a58071cc27cab115aacec56faf24c6c2a838e94d` with verified payload hashes.
+Muse distribution moved to the canonical repository; this companion is
+DSH-only. The dashboard remains read-only.
+
+| Gate | Result |
+|---|---|
+| Local verification | `npm run verify` passed with Node 24.14.1, including typecheck, build, unit/packed tests, 12 native Web/headless tests and 12 mixed-launcher tests in disposable profiles. |
+| Packed artifact | `tabilet-skills-2.31.0.tgz`, 682,051 bytes, SHA-256 `e0dfe93527001f7e1474f7eea7d5327aa7b541d8fb43d5e7d7c927c77651e7da`. Two packs matched byte for byte. |
+| Publication | [v2.31.0 release](https://github.com/tabilet/tabilet-skills/releases/tag/v2.31.0). Anonymous archive and checksum downloads match the tested files. |
+| Hosted verification | Release-commit [main](https://github.com/tabilet/tabilet-skills/actions/runs/50785297706) and [tag](https://github.com/tabilet/tabilet-skills/actions/runs/50785297994) runs are in progress. |
+| Catalog | [PR #25240](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin/pull/25240) updates the archive URL. Local entry validation passed with `node scripts/generate-readme.mjs`; hosted checks and maintainer acceptance are pending. |
+| Runtime boundary | Locked DSH rc.2 components and isolated rc.1 launcher. No paid model-quality claim. |
+
 # v2.29.0 acceptance and publication
 
 The companion pins canonical `tabilet/skills` v2.29.0 at commit
