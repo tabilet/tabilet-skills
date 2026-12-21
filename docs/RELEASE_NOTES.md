@@ -1,3 +1,12 @@
+# v2.31.0
+
+Pins all seven skills to the canonical v2.31.0 release, including the
+after-review required race gate and the Reconcile corrective-planning
+preset. See the [canonical release notes](https://github.com/tabilet/skills/blob/v2.31.0/docs/RELEASE_NOTES.md)
+for details and upgrade guidance. Muse distribution has moved to
+`tabilet/skills` releases; this companion is DSH-only. The DSH dashboard
+remains read-only.
+
 # v2.29.0
 
 Pins all seven skills to the canonical v2.29.0 release, including heavy
