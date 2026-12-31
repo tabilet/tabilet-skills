@@ -1,3 +1,17 @@
+# v2.38.0
+
+Pins all seven skills to the canonical v2.38.0 release, moving on from
+v2.31.0. Since then they add the rewritten test policy built on native
+result reuse, coherent milestones without a task cap, risk-based race
+scheduling with full coverage at stage completion, and carried review
+findings grouped at the closing milestone with runner dispatch
+declarations. See the
+[canonical release notes](https://github.com/tabilet/skills/blob/v2.38.0/docs/RELEASE_NOTES.md)
+for every intermediate release and upgrade guidance; existing projects
+adopt the new review and race rules separately through Upgrade. Muse
+distribution has moved to `tabilet/skills` releases; this companion is
+DSH-only. The DSH dashboard remains read-only.
+
 # v2.31.0
 
 Pins all seven skills to the canonical v2.31.0 release, including the
