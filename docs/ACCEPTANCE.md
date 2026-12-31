@@ -1,3 +1,19 @@
+# v2.38.0 acceptance and publication
+
+The companion pins canonical `tabilet/skills` v2.38.0 at commit
+`455cd4e4e57117ed39a268171887175263bd7cae` with verified payload hashes,
+moving on from v2.31.0. Muse distribution moved to the canonical
+repository; this companion is DSH-only. The dashboard remains read-only.
+
+| Gate | Result |
+|---|---|
+| Local verification | `npm run verify` passed with Node 24.14.1: typecheck, build, 84 unit/packed tests, 12 native Web/headless tests and 12 mixed-launcher tests in disposable profiles. Web tests used cached Chromium 1243 via `TABILET_CHROMIUM` because Playwright 1.56.1 cannot download its Chromium 1194 build on this Ubuntu 26.04 host. |
+| Packed artifact | `tabilet-skills-2.38.0.tgz`, 662,498 bytes, SHA-256 `3641a7c456ce5bf3a04394680648a512871ac54c7af9adf72647aca0b660a9fb`. Two packs matched byte for byte. |
+| Publication | [v2.38.0 release](https://github.com/tabilet/tabilet-skills/releases/tag/v2.38.0). Anonymous archive and checksum downloads match the tested files. |
+| Hosted verification | Release-commit [main](https://github.com/tabilet/tabilet-skills/actions/runs/52885745744) (in_progress/) and [tag](https://github.com/tabilet/tabilet-skills/actions/runs/52885774522) (in_progress/) runs are recorded at their current state. |
+| Catalog | [PR #28448](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin/pull/28448) updates the archive URL. Local entry validation passed with `node scripts/generate-readme.mjs --check`; hosted checks and maintainer acceptance are pending. |
+| Runtime boundary | Locked DSH rc.2 components and isolated rc.1 launcher. No paid model-quality claim. |
+
 # v2.31.0 acceptance and publication
 
 The companion pins canonical `tabilet/skills` v2.31.0 at commit
